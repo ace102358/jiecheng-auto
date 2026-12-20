@@ -2,8 +2,18 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="潔承汽車｜嚴選中古車、透明車況、安心購車。">
-<title>潔承汽車｜嚴選中古車</title>
+<meta name="description" content="潔承汽車位於宜蘭縣冬山鄉，服務羅東及全台客戶，提供中古車買賣、車輛收購、認證中古車資訊與預約賞車。公開車況、里程及售價，歡迎洽詢。">
+<title>潔承汽車｜宜蘭中古車買賣・收購・認證中古車</title>
+<link rel="canonical" href="https://www.jiecheng-auto.com/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:site_name" content="潔承汽車">
+<meta property="og:title" content="潔承汽車｜宜蘭中古車買賣・收購・認證中古車">
+<meta property="og:description" content="潔承汽車位於宜蘭縣冬山鄉，服務羅東及全台客戶，提供中古車買賣、車輛收購、認證中古車資訊與預約賞車。公開車況、里程及售價，歡迎洽詢。">
+<meta property="og:url" content="https://www.jiecheng-auto.com/">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"AutoDealer","name":"潔承汽車","url":"https://www.jiecheng-auto.com/","telephone":"+886-981-140-520","address":{"@type":"PostalAddress","streetAddress":"冬山路三段80號","addressLocality":"冬山鄉","addressRegion":"宜蘭縣","addressCountry":"TW"},"areaServed":["宜蘭縣","羅東鎮","台灣"]}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--ink:#17212b;--muted:#687582;--line:#e7ebef;--blue:#1769aa;--blue2:#0c4f87;--pale:#eef6fc;--gold:#d6a744;--bg:#f6f8fa}
@@ -20,7 +30,7 @@
 <section class="section wrap" id="cars"><div class="sectionhead"><div><div class="eyebrow">OUR INVENTORY</div><h2>精選車款</h2><p>瀏覽目前車源，找到你的理想座駕。</p></div></div>
 <div class="filters"><input id="search" class="field" placeholder="搜尋品牌、車款或關鍵字"><select id="brandFilter" class="field"><option value="">所有品牌</option></select></div>
 <div class="grid" id="carGrid"><div class="empty">正在載入車輛資料…</div></div></section>
-<section class="section" id="about" style="background:var(--bg);padding:45px 0"><div class="wrap"><div class="eyebrow">ABOUT JIE CHENG</div><h2 style="margin:8px 0 10px">潔承汽車｜誠信、專業、用心</h2><p style="color:var(--muted);line-height:1.9;max-width:700px">我們重視每一台車的車況與每一位客戶的需求。無論買車、換車或售車，歡迎與我們聯繫，讓我們協助你找到合適的方案。</p></div></section>
+<section class="section" id="about" style="background:var(--bg);padding:45px 0"><div class="wrap"><div class="eyebrow">ABOUT JIE CHENG</div><h2 style="margin:8px 0 10px">潔承汽車｜誠信、專業、用心</h2><p style="color:var(--muted);line-height:1.9;max-width:700px">潔承汽車位於宜蘭縣冬山鄉，服務羅東及全台客戶。我們重視每一台車的車況與每一位客戶的需求，提供中古車買賣、車輛收購及認證中古車資訊。無論買車、換車或售車，歡迎與我們聯繫。<br>賞車地址：宜蘭縣冬山鄉冬山路三段80號｜電話：<a href="tel:0981140520">0981-140-520</a>。</p></div></section>
 </main>
 <footer class="footer"><div class="wrap footerin"><div><b style="letter-spacing:2px">潔承汽車</b><br><small>JIÉ CHÉNG AUTO SELECT</small></div><small>© <span id="year"></span> 潔承汽車 All Rights Reserved.</small></div></footer>
 <div class="modal" id="contactModal"><div class="dialog" style="max-width:420px"><button class="close" onclick="closeModal('contactModal')">×</button><div class="eyebrow">CONTACT US</div><h2 style="margin:8px 0 18px">聯絡潔承汽車</h2><div style="border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px"><div style="font-size:13px;color:var(--muted);margin-bottom:6px">聯絡電話</div><div style="font-size:24px;font-weight:800;letter-spacing:1px">0981-140-520</div><a class="btn" href="tel:0981140520" style="display:block;text-align:center;text-decoration:none;margin-top:12px">撥打電話</a></div><div style="border:1px solid var(--line);border-radius:12px;padding:16px"><div style="font-size:13px;color:var(--muted);margin-bottom:6px">LINE 搜尋電話號碼</div><div style="font-size:21px;font-weight:800;letter-spacing:1px">0981140520</div><button class="btn light" style="width:100%;margin-top:12px" onclick="copyContactNumber()">複製 LINE 搜尋號碼</button><p style="font-size:12px;color:var(--muted);line-height:1.7;margin:10px 0 0">開啟 LINE → 加入好友 → 搜尋 → 電話號碼，輸入上方號碼搜尋潔承汽車。</p></div><p style="font-size:11px;color:var(--muted);margin-top:12px">提醒：需在 LINE 帳號設定中允許透過電話號碼搜尋。</p></div></div><div class="modal" id="detailModal"><div class="dialog"><button class="close" onclick="closeModal('detailModal')">×</button><div id="detailContent"></div></div></div><div class="modal" id="certificateModal"><div class="dialog certificate-dialog"><button class="close" onclick="closeModal('certificateModal')">×</button><div class="eyebrow">車輛認證書</div><div id="certificateContent"></div></div></div>
@@ -85,7 +95,7 @@ function renderCars(){
  $("soldCount").textContent=vehicles.filter(v=>v.status==="sold").length;
  $("carGrid").innerHTML=shown.length?shown.map(v=>{
  const first=(v.vehicle_images||[]).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0))[0];
- const photo=first?'<img loading="lazy" src="'+esc(imgUrl(first.storage_path))+'" alt="'+esc(first.alt_text||v.model)+'">':'<div class="noimg">尚未提供車輛照片</div>';
+ const photo=first?'<img loading="lazy" src="'+esc(imgUrl(first.storage_path))+'" alt="'+esc(first.alt_text||[v.year,v.brand,v.model].filter(Boolean).join(' '))+'">':'<div class="noimg">尚未提供車輛照片</div>';
  return '<article class="car" onclick="showDetail(\''+v.id+'\')"><div class="photo">'+photo+'<span class="tag">'+(v.status==="sold"?"賀成交":"潔承嚴選")+'</span>'+(v.is_certified?'<span class="tag certified-tag">認證車</span>':'')+'</div><div class="carbody"><h3>'+esc((v.brand||"")+" "+(v.model||""))+'</h3><div class="sub">'+esc(v.trim||"")+'</div><div class="specs"><span>'+esc(v.year||"年份未提供")+'</span><span>'+esc(v.mileage?Number(v.mileage).toLocaleString()+" km":"里程洽詢")+'</span><span>'+mapLink(COMPANY_ADDRESS)+'</span></div><div class="price '+(v.status==="sold"?"sold":"")+'">'+(v.status==="sold"?"賀成交":money(v.price))+'</div></div></article>';
  }).join(""):'<div class="empty">目前沒有符合條件的車輛。</div>';
 }
