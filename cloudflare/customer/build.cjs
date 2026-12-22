@@ -1,0 +1,10 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const esbuild = process.argv[2] || 'esbuild';
+const deploy = path.join(__dirname, 'deploy');
+fs.mkdirSync(deploy, { recursive: true });
+fs.cpSync(path.join(__dirname, 'public'), deploy, { recursive: true });
+const result = spawnSync(esbuild, [path.join(__dirname, 'worker-entry.js'), '--bundle', '--format=esm', '--platform=browser', '--target=es2022', '--outfile='+path.join(deploy, '_worker.js')], { stdio:'inherit' });
+if(result.error) throw result.error;
+if(result.status !== 0) process.exit(result.status || 1);
