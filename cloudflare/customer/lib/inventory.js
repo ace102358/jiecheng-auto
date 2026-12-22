@@ -1,8 +1,8 @@
 const SUPABASE = 'https://gkeiftvswysptiimqjui.supabase.co';
 const PUBLIC_KEY = 'sb_publishable_1FEQnDcmr0xg4NeLhZphfw__9P_iW7u';
 export const SITE = 'https://www.jiecheng-auto.com';
-export const FIELDS = 'id,brand,model,year,trim,engine,mileage,price,description,status,sort_order,created_at,updated_at,is_certified,is_hybrid,is_mild_hybrid,equipment,certificate_storage_path,certificate_mime_type,vehicle_images(storage_path,sort_order,alt_text)';
-export const CARD_FIELDS = 'id,brand,model,year,trim,mileage,price,status,sort_order,created_at,is_certified,is_hybrid,is_mild_hybrid,vehicle_images(storage_path,sort_order,alt_text)';
+export const FIELDS = 'id,brand,model,year,year_note,trim,engine,mileage,price,description,status,sort_order,created_at,updated_at,is_certified,is_hybrid,is_mild_hybrid,equipment,certificate_storage_path,certificate_mime_type,vehicle_images(storage_path,sort_order,alt_text)';
+export const CARD_FIELDS = 'id,brand,model,year,year_note,trim,mileage,price,status,sort_order,created_at,is_certified,is_hybrid,is_mild_hybrid,vehicle_images(storage_path,sort_order,alt_text)';
 export const MAP_FIELDS = 'id,brand,model,year,updated_at';
 
 export async function getInventory(fields, id) {
@@ -37,3 +37,5 @@ export const jsonScript = value => JSON.stringify(value).replace(/</g, '\\u003c'
 export function unavailable(status = 503) {
   return new Response(status === 404 ? '此車輛目前已下架。' : '庫存暫時無法載入，請稍後再試。', { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...(status === 503 ? { 'Retry-After':'60' } : {}) } });
 }
+
+export function formatVehicleYear(v){const year=v.year||"洽詢",note=String(v.year_note??"").trim();return note?year+"（"+note+"）":String(year);}
