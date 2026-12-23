@@ -14,6 +14,6 @@ export default {
 };
 `;
 fs.mkdirSync(path.join(__dirname, 'deploy'), { recursive: true });
-fs.copyFileSync(path.join(__dirname, 'public', 'index.html'), path.join(__dirname, 'deploy', 'index.html'));
+fs.cpSync(path.join(__dirname, 'public'), path.join(__dirname, 'deploy'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'deploy', '_worker.js'), source + adapter);
 fs.writeFileSync(path.join(__dirname, 'deploy', '_routes.json'), JSON.stringify({version: 1, include: ['/media/*'], exclude: []}));
