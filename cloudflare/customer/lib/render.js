@@ -1,7 +1,8 @@
 import template from './detail-template.js';
-import { SITE, formatVehicleYear, escape as esc, vehicleTitle, vehiclePath, pictures, photoUrl, statusLabel, money, engine, mileage, jsonScript } from './inventory.js';
+import { SITE, formatVehicleYear, activePromotion, effectivePrice, escape as esc, vehicleTitle, vehiclePath, pictures, photoUrl, statusLabel, money, engine, mileage, jsonScript } from './inventory.js';
 import { annualTaxHtml, vehicleEquipmentHtml, vehicleDescriptionHtml } from './detail-helpers.js';
 
+function vehiclePriceHtml(v){if(!activePromotion(v))return '<span class="price-label">售價：</span><span class="price-value">'+esc(money({price:v.price}))+'</span>';return '<span class="price-promotion"><span class="price-original">開價 <s>'+esc(money({price:v.price}))+'</s></span><span class="price-offer"><span class="price-label">'+esc(v.promotion_label)+'</span> <span class="price-value">'+esc(money({price:v.promotion_price}))+'</span></span></span>';}
 const address = '宜蘭縣冬山鄉冬山路三段80號';
 const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('潔承中古車行')}`;
 const mapLink = `<a class="address-link" href="${esc(map)}" target="_blank" rel="noopener noreferrer">${address}</a>`;
@@ -27,14 +28,15 @@ export function renderDetail(v) {
   const title = [vehicleTitle(v), v.trim].filter(Boolean).join(' ');
   const canonical = SITE + vehiclePath(v);
   const carPhotos = pictures(v).map(p => SITE + photoUrl(p.storage_path));
-  const description = [title, mileage(v), engine(v), v.status === 'sold' ? '已成交' : `售價 ${money(v)}`, '潔承汽車宜蘭、羅東中古車，歡迎預約賞車。'].join('，');
-  const schema = { '@context':'https://schema.org', '@type':['Product','Car'], name:title, url:canonical, description, brand:{'@type':'Brand',name:v.brand}, model:v.model, vehicleModelDate:String(v.year), image:carPhotos, itemCondition:'https://schema.org/UsedCondition' };
+  const description = [title, mileage(v), engine(v), v.status === 'sold' ? '已成交' : `售價 ${money({price:effectivePrice(v)})}`, '潔承汽車宜蘭、羅東中古車，歡迎預約賞車。'].join('，');
+  const hasPublicOffer = v.status === 'available' && Number.isFinite(Number(effectivePrice(v))) && Number(effectivePrice(v)) > 0;
+  const schema = { '@context':'https://schema.org', '@type':hasPublicOffer?['Product','Car']:'Car', name:title, url:canonical, description, brand:{'@type':'Brand',name:v.brand}, model:v.model, vehicleModelDate:String(v.year), image:carPhotos, itemCondition:'https://schema.org/UsedCondition' };
   if (v.mileage != null) schema.mileageFromOdometer = {'@type':'QuantitativeValue',value:Number(v.mileage),unitCode:'KMT'};
-  if (v.price != null && Number(v.price) > 0) schema.offers = {'@type':'Offer',price:Number(v.price),priceCurrency:'TWD',availability:`https://schema.org/${v.status === 'sold' ? 'SoldOut' : 'InStock'}`,url:canonical};
+  if (hasPublicOffer) schema.offers = {'@type':'Offer',price:Number(effectivePrice(v)),priceCurrency:'TWD',availability:`https://schema.org/${v.status === 'sold' ? 'SoldOut' : 'InStock'}`,url:canonical};
   const certs = certificates(v);
   const buttons = certs.map((c,i) => `<button class="btn light" data-certificate="${esc(c.path)}" data-mime="${esc(c.mime || '')}">查看認證書${certs.length > 1 ? ' '+(i+1) : ''}</button>`).join('');
   const specs = [['年份',formatVehicleYear(v)],['車型版本',v.trim],['引擎',engine(v)],['里程',mileage(v)]].map(([k,value]) => `<div><small>${k}</small><b>${esc(value || '洽詢')}</b></div>`).join('');
-  const details = `<a class="back" href="/#cars">← 返回車輛列表</a><h1>${esc(vehicleTitle(v))}</h1><div class="sub">${esc([v.trim,statusLabel(v),v.is_certified?'認證車':'',v.is_mild_hybrid?'輕油電':v.is_hybrid?'油電車':''].filter(Boolean).join(' · '))}</div>${gallery(v)}<div class="detailgrid">${specs}<div><small>年度稅金</small><b>${annualTaxHtml(v.engine)}</b></div><div><small>潔承汽車</small><b>${mapLink}<small class="map-hint">點選地址開啟地圖</small></b></div></div><div class="price-contact-row"><div class="detail-price ${v.status==='sold'?'sold':''}">${v.status==='sold'?'賀成交':`<span class="price-label">售價：</span><span class="price-value">${esc(money(v))}</span>`}</div><div class="customer-actions">${contact}${buttons}<a class="btn light" href="/#cars">返回車輛列表</a></div></div>${vehicleEquipmentHtml(v)}${vehicleDescriptionHtml(v)}`;
+  const details = `<a class="back" href="/#cars">← 返回車輛列表</a><h1>${esc(vehicleTitle(v))}</h1><div class="sub">${esc([v.trim,statusLabel(v),v.is_certified?'認證車':'',v.is_mild_hybrid?'輕油電':v.is_hybrid?'油電車':''].filter(Boolean).join(' · '))}</div>${gallery(v)}<div class="detailgrid">${specs}<div><small>年度稅金</small><b>${annualTaxHtml(v.engine)}</b></div><div><small>潔承汽車</small><b>${mapLink}<small class="map-hint">點選地址開啟地圖</small></b></div></div><div class="price-contact-row"><div class="detail-price ${v.status==='sold'?'sold':''}">${v.status==='sold'?'賀成交':vehiclePriceHtml(v)}</div><div class="customer-actions">${contact}${buttons}<a class="btn light" href="/#cars">返回車輛列表</a></div></div>${vehicleEquipmentHtml(v)}${vehicleDescriptionHtml(v)}`;
   const substitutions = { TITLE:esc(title+'｜宜蘭中古車・潔承汽車'), DESCRIPTION:esc(description), CANONICAL:esc(canonical), OG_IMAGE:carPhotos.length?`<meta property="og:image" content="${esc(carPhotos[0])}">`:'', SCHEMA:jsonScript(schema), DETAIL:details };
   return template.replace(/__(TITLE|DESCRIPTION|CANONICAL|OG_IMAGE|SCHEMA|DETAIL)__/g, (_, key) => substitutions[key]);
 }
@@ -42,7 +44,7 @@ export function renderDetail(v) {
 export function renderCard(v) {
   const first = pictures(v)[0];
   const photo = first ? `<img loading="lazy" src="${esc(photoUrl(first.storage_path))}" alt="${esc(first.alt_text||v.model)}">` : '<div class="noimg">尚未提供車輛照片</div>';
-  return `<article class="car"><div class="photo">${photo}<span class="tag">${v.status==='sold'?'賀成交':'潔承嚴選'}</span>${v.is_certified?'<span class="tag certified-tag">認證車</span>':''}${v.is_mild_hybrid?'<span class="hybrid-tag mild-hybrid-tag">輕油電</span>':v.is_hybrid?'<span class="hybrid-tag">油電車</span>':''}</div><div class="carbody"><h3><a class="car-link" href="${esc(vehiclePath(v))}">${esc([v.brand,v.model].filter(Boolean).join(' '))}</a></h3><div class="sub card-trim" title="${esc(v.trim||'洽詢')}"><span>車輛版本：</span>${esc(v.trim||'洽詢')}</div><div class="specs"><span><span>年份：</span>${esc(formatVehicleYear(v))}</span><span><span>里程：</span>${esc(mileage(v).replace(' 公里',' km'))}</span><span>${mapLink}</span></div><div class="price ${v.status==='sold'?'sold':''}">${v.status==='sold'?'賀成交':`<span class="price-label">售價：</span><span class="price-value">${esc(money(v))}</span>`}</div></div></article>`;
+  return `<article class="car"><div class="photo">${photo}<span class="tag">${v.status==='sold'?'賀成交':'潔承嚴選'}</span>${v.is_certified?'<span class="tag certified-tag">認證車</span>':''}${v.is_mild_hybrid?'<span class="hybrid-tag mild-hybrid-tag">輕油電</span>':v.is_hybrid?'<span class="hybrid-tag">油電車</span>':''}</div><div class="carbody"><h3><a class="car-link" href="${esc(vehiclePath(v))}">${esc([v.brand,v.model].filter(Boolean).join(' '))}</a></h3><div class="sub card-trim" title="${esc(v.trim||'洽詢')}"><span>車輛版本：</span>${esc(v.trim||'洽詢')}</div><div class="specs"><span><span>年份：</span>${esc(formatVehicleYear(v))}</span><span><span>里程：</span>${esc(mileage(v).replace(' 公里',' km'))}</span><span>${mapLink}</span></div><div class="price ${v.status==='sold'?'sold':''}">${v.status==='sold'?'賀成交':vehiclePriceHtml(v)}</div></div></article>`;
 }
 
 export function renderSitemap(vehicles) {

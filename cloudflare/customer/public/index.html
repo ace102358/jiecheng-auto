@@ -83,7 +83,7 @@
 .local{background:linear-gradient(110deg,#eef6fc,#fff);padding:30px 0}
 .local p,.listing p{line-height:1.85;max-width:780px}
 .local .customer-actions{margin-top:18px}
-</style>
+.price-promotion{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;line-height:1.25}.price-original{font-size:.65em;color:#748094;font-weight:650;white-space:nowrap}.price-original s{position:relative;text-decoration:none}.price-original s:after{content:"";position:absolute;top:53%;left:-2px;right:-2px;height:1.5px;background:currentColor;transform:rotate(-12deg)}.price-offer{display:inline-flex;align-items:baseline;gap:3px;flex-wrap:wrap}.price-offer .price-label{font-size:.7em}.price-offer .price-value{white-space:nowrap}#featuredPrice .price-promotion{display:flex;flex-direction:column;align-items:flex-end;gap:2px}#featuredPrice .price-original,#featuredPrice .price-label{color:#fff}#featuredPrice .price-value{color:#ffe2a9}</style>
 <link rel="icon" type="image/png" href="/favicon.png">
 <style>
 .hero-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
@@ -310,11 +310,14 @@ function carPath(v){
  const slug=[v.year,v.brand,v.model].filter(Boolean).join("-").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"car";
  return salesLink("/cars/"+slug+"-"+v.id);
 }
+function activePromotion(v){const price=Number(v.promotion_price),original=Number(v.price);return v.status!=="sold"&&String(v.promotion_label??"").trim()&&Number.isFinite(price)&&price>0&&price<original;}
+function effectivePrice(v){return activePromotion(v)?v.promotion_price:v.price;}
+function vehiclePriceHtml(v){if(!activePromotion(v))return '<span class="price-label">售價：</span><span class="price-value">'+esc(money(v.price))+'</span>';return '<span class="price-promotion"><span class="price-original">開價 <s>'+esc(money(v.price))+'</s></span><span class="price-offer"><span class="price-label">'+esc(v.promotion_label)+'</span> <span class="price-value">'+esc(money(v.promotion_price))+'</span></span></span>';}
 function formatVehicleYear(v){const year=v.year||"洽詢",note=String(v.year_note??"").trim();return note?year+"（"+note+"）":String(year);}
 function carCard(v){
  const first=(v.vehicle_images||[]).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0))[0];
  const photo=first?'<img loading="lazy" src="'+esc(imgUrl(first.storage_path))+'" alt="'+esc(first.alt_text||v.model)+'">':'<div class="noimg">尚未提供車輛照片</div>';
- return '<article class="car"><div class="photo">'+photo+'<span class="tag">'+(v.status==="sold"?"賀成交":"潔承嚴選")+'</span>'+(v.is_certified?'<span class="tag certified-tag">認證車</span>':'')+(v.is_mild_hybrid?'<span class="hybrid-tag mild-hybrid-tag">輕油電</span>':v.is_hybrid?'<span class="hybrid-tag">油電車</span>':'')+'</div><div class="carbody"><h3><a class="car-link" href="'+carPath(v)+'">'+esc((v.brand||"")+" "+(v.model||""))+'</a></h3><div class="sub card-trim" title="'+esc(v.trim||"洽詢")+'"><span>車輛版本：</span>'+esc(v.trim||"洽詢")+'</div><div class="specs"><span><span>年份：</span>'+esc(formatVehicleYear(v))+'</span><span><span>里程：</span>'+esc(v.mileage!=null&&v.mileage!==""?Number(v.mileage).toLocaleString("zh-TW")+" km":"洽詢")+'</span><span>'+mapLink(COMPANY_ADDRESS)+'</span></div><div class="price '+(v.status==="sold"?"sold":"")+'">'+(v.status==="sold"?"賀成交":"<span class=\"price-label\">售價：</span><span class=\"price-value\">"+money(v.price)+"</span>")+'</div></div></article>';
+ return '<article class="car"><div class="photo">'+photo+'<span class="tag">'+(v.status==="sold"?"賀成交":"潔承嚴選")+'</span>'+(v.is_certified?'<span class="tag certified-tag">認證車</span>':'')+(v.is_mild_hybrid?'<span class="hybrid-tag mild-hybrid-tag">輕油電</span>':v.is_hybrid?'<span class="hybrid-tag">油電車</span>':'')+'</div><div class="carbody"><h3><a class="car-link" href="'+carPath(v)+'">'+esc((v.brand||"")+" "+(v.model||""))+'</a></h3><div class="sub card-trim" title="'+esc(v.trim||"洽詢")+'"><span>車輛版本：</span>'+esc(v.trim||"洽詢")+'</div><div class="specs"><span><span>年份：</span>'+esc(formatVehicleYear(v))+'</span><span><span>里程：</span>'+esc(v.mileage!=null&&v.mileage!==""?Number(v.mileage).toLocaleString("zh-TW")+" km":"洽詢")+'</span><span>'+mapLink(COMPANY_ADDRESS)+'</span></div><div class="price '+(v.status==="sold"?"sold":"")+'">'+(v.status==="sold"?"賀成交":vehiclePriceHtml(v))+'</div></div></article>';
 }
 let priceSortDirection=0;
 function togglePriceSort(){
@@ -328,14 +331,14 @@ function togglePriceSort(){
  renderCars();
 }
 function compareVehiclePrices(a,b){
- const group=v=>v.status==="sold"?2:(Number(v.price)>0?0:1);
+ const group=v=>v.status==="sold"?2:(Number(effectivePrice(v))>0?0:1);
  const ga=group(a),gb=group(b);
  if(ga!==gb)return ga-gb;
- return ga===0?(Number(a.price)-Number(b.price))*priceSortDirection:0;
+ return ga===0?(Number(effectivePrice(a))-Number(effectivePrice(b)))*priceSortDirection:0;
 }
 let budgetRange="all";
 function matchesBudget(v){
- const price=Number(v.price);if(budgetRange==="all")return true;if(!Number.isFinite(price)||price<=0)return false;
+ const price=Number(effectivePrice(v));if(budgetRange==="all")return true;if(!Number.isFinite(price)||price<=0)return false;
  if(budgetRange==="under30")return price<=300000;
  if(budgetRange==="30to50")return price>300000&&price<=500000;
  if(budgetRange==="50to80")return price>500000&&price<=800000;
@@ -357,7 +360,7 @@ function syncFeatured(){
  const carousel=$("featuredCarousel");if(!carousel)return;
  const previousId=featuredVehicles[featuredIndex]?.id;
  const upcoming=vehicles.filter(v=>v.homepage_featured===true&&v.status==="available"&&Number(v.price)>450000&&featuredCover(v)).sort((a,b)=>(a.featured_order??Infinity)-(b.featured_order??Infinity));
- const signature=JSON.stringify(upcoming.map(v=>[v.id,v.brand,v.model,v.year,v.year_note,v.price,v.is_certified,v.is_hybrid,v.is_mild_hybrid,featuredCover(v)?.storage_path]));
+ const signature=JSON.stringify(upcoming.map(v=>[v.id,v.brand,v.model,v.year,v.year_note,v.price,v.promotion_label,v.promotion_price,v.is_certified,v.is_hybrid,v.is_mild_hybrid,featuredCover(v)?.storage_path]));
  if(signature===featuredSignature)return;
  featuredSignature=signature;featuredVehicles=upcoming;
  featuredIndex=Math.max(0,featuredVehicles.findIndex(v=>v.id===previousId));
@@ -368,7 +371,7 @@ function renderFeatured(){
  const v=featuredVehicles[featuredIndex];if(!v)return;
  const cover=featuredCover(v), name=[v.brand,v.model].filter(Boolean).join(" ");
  $("featuredLink").href=carPath(v);$("featuredImage").src=imgUrl(cover.storage_path);$("featuredImage").alt=name;
- $("featuredName").textContent=name;$("featuredYear").textContent=v.year?(String(v.year_note??"").trim()?formatVehicleYear(v):v.year+" 年式"):"";$("featuredPrice").textContent=money(v.price);
+ $("featuredName").textContent=name;$("featuredYear").textContent=v.year?(String(v.year_note??"").trim()?formatVehicleYear(v):v.year+" 年式"):"";$("featuredPrice").innerHTML=activePromotion(v)?vehiclePriceHtml(v):esc(money(v.price));
  $("featuredCertified").hidden=!v.is_certified;$("featuredHybrid").hidden=!(v.is_hybrid||v.is_mild_hybrid);$("featuredHybrid").textContent=v.is_mild_hybrid?"輕油電":"油電車";$("featuredHybrid").classList.toggle("mild-hybrid-tag",!!v.is_mild_hybrid);$("featuredCount").textContent=(featuredIndex+1)+" / "+featuredVehicles.length;
  $("featuredPrev").hidden=$("featuredNext").hidden=featuredVehicles.length<2;
 }
@@ -552,7 +555,7 @@ function showDetail(id,standalone=false){
  const pics=(v.vehicle_images||[]).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
  galleryUrls=pics.map(p=>imgUrl(p.storage_path));galleryIndex=0;
  const gallery=galleryUrls.length?'<div class="gallery-main"><img id="galleryMainImage" src="'+esc(galleryUrls[0])+'" alt="'+esc(v.brand+" "+v.model)+'">'+(v.is_mild_hybrid?'<span class="hybrid-tag mild-hybrid-tag">輕油電</span>':v.is_hybrid?'<span class="hybrid-tag">油電車</span>':'')+(galleryUrls.length>1?'<button class="gallery-nav prev" onclick="changeGalleryImage(-1)">‹</button><button class="gallery-nav next" onclick="changeGalleryImage(1)">›</button><span class="gallery-count" id="galleryCount">1 / '+galleryUrls.length+'</span>':'')+'</div>'+(galleryUrls.length>1?'<div class="gallery-thumbs">'+galleryUrls.map((u,i)=>'<button class="'+(i===0?"active":"")+'" onclick="changeGalleryImage('+i+',true)" aria-label="查看第'+(i+1)+'張"><img src="'+esc(u)+'" alt=""></button>').join("")+'</div>':''):'<div class="detailimg"></div>';
- const detailTarget=standalone?document.querySelector("main.listing"):$("detailContent"); if(!detailTarget)return; detailTarget.innerHTML='<div class="eyebrow">VEHICLE DETAILS</div><h2>'+esc(v.brand+" "+v.model)+'</h2><div class="sub">'+esc(v.trim||"")+'</div>'+gallery+'<div class="detailgrid">'+[['年份',formatVehicleYear(v)],['車型版本',v.trim],['引擎',displayEngine(v.engine)],['里程',v.mileage?Number(v.mileage).toLocaleString()+" 公里":""],['年度稅金',annualTaxHtml(v.engine)],['潔承汽車',COMPANY_ADDRESS]].map(x=>'<div><small>'+x[0]+'</small><b>'+(x[0]==="年度稅金"?x[1]:(x[1]===COMPANY_ADDRESS?mapLink(x[1])+'<small class="map-hint">點選地址開啟地圖</small>':esc(x[1]||"洽詢")))+'</b></div>').join("")+'</div><div class="price-contact-row"><div class="detail-price '+(v.status==="sold"?"sold":"")+'">'+(v.status==="sold"?"賀成交":"<span class=\"price-label\">售價：</span><span class=\"price-value\">"+money(v.price)+"</span>")+'</div><div class="customer-actions"><a class="btn line-button detail-line" data-line-contact href="https://line.me/ti/p/A6exneA9zs" target="_blank" rel="noopener noreferrer" onclick="return handleLineAction(event)"><span class="line-icon" aria-hidden="true">LINE</span><span>LINE 詢問</span></a><a class="btn light detail-phone" data-contact-tel href="tel:0981140520" onclick="return handlePhoneAction(event)">電話預約賞車</a>'+certificateRecords(v.certificate_storage_path,v.certificate_mime_type).map((c,i)=>'<button class="btn light" onclick="showCertificate(\''+esc(c.path)+'\',\''+esc(c.mime||"")+'\')">'+(certificateRecords(v.certificate_storage_path,v.certificate_mime_type).length>1?"查看認證書 "+(i+1):"查看認證書")+'</button>').join('')+'<button class="btn light" onclick="closeModal(\'detailModal\')">返回車輛列表</button></div></div>'+vehicleEquipmentHtml(v)+vehicleDescriptionHtml(v);
+ const detailTarget=standalone?document.querySelector("main.listing"):$("detailContent"); if(!detailTarget)return; detailTarget.innerHTML='<div class="eyebrow">VEHICLE DETAILS</div><h2>'+esc(v.brand+" "+v.model)+'</h2><div class="sub">'+esc(v.trim||"")+'</div>'+gallery+'<div class="detailgrid">'+[['年份',formatVehicleYear(v)],['車型版本',v.trim],['引擎',displayEngine(v.engine)],['里程',v.mileage?Number(v.mileage).toLocaleString()+" 公里":""],['年度稅金',annualTaxHtml(v.engine)],['潔承汽車',COMPANY_ADDRESS]].map(x=>'<div><small>'+x[0]+'</small><b>'+(x[0]==="年度稅金"?x[1]:(x[1]===COMPANY_ADDRESS?mapLink(x[1])+'<small class="map-hint">點選地址開啟地圖</small>':esc(x[1]||"洽詢")))+'</b></div>').join("")+'</div><div class="price-contact-row"><div class="detail-price '+(v.status==="sold"?"sold":"")+'">'+(v.status==="sold"?"賀成交":vehiclePriceHtml(v))+'</div><div class="customer-actions"><a class="btn line-button detail-line" data-line-contact href="https://line.me/ti/p/A6exneA9zs" target="_blank" rel="noopener noreferrer" onclick="return handleLineAction(event)"><span class="line-icon" aria-hidden="true">LINE</span><span>LINE 詢問</span></a><a class="btn light detail-phone" data-contact-tel href="tel:0981140520" onclick="return handlePhoneAction(event)">電話預約賞車</a>'+certificateRecords(v.certificate_storage_path,v.certificate_mime_type).map((c,i)=>'<button class="btn light" onclick="showCertificate(\''+esc(c.path)+'\',\''+esc(c.mime||"")+'\')">'+(certificateRecords(v.certificate_storage_path,v.certificate_mime_type).length>1?"查看認證書 "+(i+1):"查看認證書")+'</button>').join('')+'<button class="btn light" onclick="closeModal(\'detailModal\')">返回車輛列表</button></div></div>'+vehicleEquipmentHtml(v)+vehicleDescriptionHtml(v);
  applyContactActions(detailTarget);
  if(standalone){
   detailTarget.querySelector(".eyebrow")?.remove();

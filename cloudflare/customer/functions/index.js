@@ -1,4 +1,4 @@
-import { getInventory, CARD_FIELDS } from '../lib/inventory.js';
+import { getInventory, CARD_FIELDS, effectivePrice } from '../lib/inventory.js';
 import { renderCard } from '../lib/render.js';
 
 export async function onRequestGet(context) {
@@ -6,7 +6,7 @@ export async function onRequestGet(context) {
   if (!response.ok || !response.headers.get('Content-Type')?.includes('text/html')) return response;
   try {
     const inventory = await getInventory(CARD_FIELDS);
-    const priceGroup = v => Number(v.price)>=300000?0:Number(v.price)>0?1:2;
+    const priceGroup = v => Number(effectivePrice(v))>=300000?0:Number(effectivePrice(v))>0?1:2;
     const byOrder = (a,b) => (a.sort_order??Infinity)-(b.sort_order??Infinity) || Date.parse(b.created_at)-Date.parse(a.created_at);
     const available = inventory.filter(v=>v.status==='available').sort((a,b)=>priceGroup(a)-priceGroup(b)||byOrder(a,b));
     const sold = inventory.filter(v=>v.status==='sold').sort(byOrder);
