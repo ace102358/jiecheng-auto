@@ -96,6 +96,7 @@
 .featured-shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(7,18,29,.86),transparent 48%),linear-gradient(180deg,rgba(7,18,29,.43),transparent 33%);pointer-events:none}
 .featured-kicker{position:absolute;top:16px;left:18px;font-size:13px;font-weight:750;letter-spacing:.07em}.featured-certified{display:inline-block;margin-left:6px;padding:4px 8px;border-radius:4px;background:#d6a744;color:#202020;font-size:11px;letter-spacing:0}
 .featured-caption{position:absolute;inset:auto 20px 32px;display:flex;justify-content:space-between;align-items:end;gap:12px}.featured-caption strong{display:block;font-size:clamp(17px,2vw,24px);line-height:1.2;color:#fff}.featured-caption small{display:block;color:#e4e8ed;font-size:13px;margin-top:5px}#featuredPrice{white-space:nowrap;color:#fff;font-size:clamp(19px,2.3vw,26px)}
+.featured-pricing{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 7px}.featured-pricing .vehicle-assurances{margin:0;gap:4px;justify-content:flex-end}.featured-pricing .assurance-label{font-size:11px;padding:2px 5px}#featuredAssurances:empty{display:none}
 .featured-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:#ffffffdf;color:#17212b;border-radius:50%;font-size:25px;line-height:1;cursor:pointer;z-index:1}.featured-prev{left:12px}.featured-next{right:12px}.featured-nav:hover{background:#fff}.featured-count{position:absolute;bottom:9px;right:20px;color:#fff;font-size:11px;z-index:1;pointer-events:none}
 @media(max-width:800px){.hero-layout{grid-template-columns:1fr;gap:22px}.featured-link{aspect-ratio:16/9}.featured-carousel{max-width:640px;width:100%}.featured-caption{inset:auto 15px 26px}.featured-kicker{top:12px;left:15px}.featured-nav{width:34px;height:34px}}
 @media(prefers-reduced-motion:reduce){#featuredImage{transition:none}.featured-link:hover #featuredImage{transform:none}}
@@ -115,7 +116,7 @@
 <main>
 <section class="hero"><div class="wrap hero-layout"><div class="hero-copy"><div class="eyebrow">JIE CHENG AUTO SELECT</div><h1>找到適合你的<br>下一台好車。</h1><p>嚴選中古車資訊透明呈現，從車況、里程到價格，讓每一次看車與選車都更安心。</p><div class="hero-bottom"><a class="btn" href="#cars" style="text-decoration:none">瀏覽現有車款　→</a><a class="btn line-button " data-line-contact href="https://line.me/ti/p/A6exneA9zs" target="_blank" rel="noopener noreferrer" onclick="return handleLineAction(event)"><span>我要賣車｜</span><span class="line-icon" aria-hidden="true">LINE</span><span>LINE估價</span></a></div><div class="stats"><div><strong id="availableCount">30</strong><span>現正販售</span></div><div><strong id="soldCount">5</strong><span>成交紀錄</span></div><div><strong>安心</strong><span>用心服務每位車主</span></div></div></div>
 <section id="featuredCarousel" class="featured-carousel" aria-label="精選車輛輪播" hidden>
- <a id="featuredLink" class="featured-link" href="#cars"><img id="featuredImage" alt="" width="640" height="400" loading="eager"><span class="featured-shade"></span><span id="featuredHybrid" class="hybrid-tag" hidden>油電車</span><span class="featured-kicker">精選車款 <span id="featuredCertified" class="featured-certified" hidden>認證車</span></span><span class="featured-caption"><span><strong id="featuredName"></strong><small id="featuredYear"></small></span><strong id="featuredPrice"></strong></span></a>
+ <a id="featuredLink" class="featured-link" href="#cars"><img id="featuredImage" alt="" width="640" height="400" loading="eager"><span class="featured-shade"></span><span id="featuredHybrid" class="hybrid-tag" hidden>油電車</span><span class="featured-kicker">精選車款 <span id="featuredCertified" class="featured-certified" hidden>認證車</span></span><div class="featured-caption"><span><strong id="featuredName"></strong><small id="featuredYear"></small></span><div class="featured-pricing"><div id="featuredAssurances"></div><strong id="featuredPrice"></strong></div></div></a>
  <button type="button" class="featured-nav featured-prev" id="featuredPrev" aria-label="上一輛車">‹</button><button type="button" class="featured-nav featured-next" id="featuredNext" aria-label="下一輛車">›</button><span class="featured-count" id="featuredCount" aria-hidden="true"></span>
 </section></div></section>
 <section class="section wrap" id="cars"><div class="sectionhead"><div><div class="eyebrow">OUR INVENTORY</div><h2>精選車款</h2><p>瀏覽目前車源，找到你的理想座駕。</p></div></div>
@@ -366,7 +367,7 @@ function syncFeatured(){
  const carousel=$("featuredCarousel");if(!carousel)return;
  const previousId=featuredVehicles[featuredIndex]?.id;
  const upcoming=vehicles.filter(v=>v.homepage_featured===true&&v.status==="available"&&Number(v.price)>450000&&featuredCover(v)).sort((a,b)=>(a.featured_order??Infinity)-(b.featured_order??Infinity));
- const signature=JSON.stringify(upcoming.map(v=>[v.id,v.brand,v.model,v.year,v.year_note,v.price,v.promotion_label,v.promotion_price,v.is_certified,v.is_hybrid,v.is_mild_hybrid,featuredCover(v)?.storage_path]));
+ const signature=JSON.stringify(upcoming.map(v=>[v.id,v.brand,v.model,v.year,v.year_note,v.price,v.promotion_label,v.promotion_price,v.is_certified,v.is_hybrid,v.is_mild_hybrid,v.has_five_warranties,v.has_five_guarantees,featuredCover(v)?.storage_path]));
  if(signature===featuredSignature)return;
  featuredSignature=signature;featuredVehicles=upcoming;
  featuredIndex=Math.max(0,featuredVehicles.findIndex(v=>v.id===previousId));
@@ -378,6 +379,7 @@ function renderFeatured(){
  const cover=featuredCover(v), name=[v.brand,v.model].filter(Boolean).join(" ");
  $("featuredLink").href=carPath(v);$("featuredImage").src=imgUrl(cover.storage_path);$("featuredImage").alt=name;
  $("featuredName").textContent=name;$("featuredYear").textContent=v.year?(String(v.year_note??"").trim()?formatVehicleYear(v):v.year+" 年式"):"";$("featuredPrice").innerHTML=activePromotion(v)?vehiclePriceHtml(v):esc(money(v.price));
+ $("featuredAssurances").innerHTML=vehicleAssurancesHtml(v);
  $("featuredCertified").hidden=!v.is_certified;$("featuredHybrid").hidden=!(v.is_hybrid||v.is_mild_hybrid);$("featuredHybrid").textContent=v.is_mild_hybrid?"輕油電":"油電車";$("featuredHybrid").classList.toggle("mild-hybrid-tag",!!v.is_mild_hybrid);$("featuredCount").textContent=(featuredIndex+1)+" / "+featuredVehicles.length;
  $("featuredPrev").hidden=$("featuredNext").hidden=featuredVehicles.length<2;
 }
