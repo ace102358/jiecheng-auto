@@ -14,6 +14,7 @@ export async function onRequestGet(context) {
     const fill = (value, html=false) => ({ element(element) { element.setInnerContent(value,{html}); } });
     const output = new HTMLRewriter()
       .on('#availableCount',fill(String(available.length)))
+      .on('#preparingCount',fill(String(preparing.length)))
       .on('#soldCount',fill(String(sold.length)))
       .on('#carGrid',fill(available.map(renderCard).join(''),true))
       .on('#preparingSection',{ element(element) { if(preparing.length) element.removeAttribute('hidden'); } })
