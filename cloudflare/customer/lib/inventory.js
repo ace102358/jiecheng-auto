@@ -2,7 +2,7 @@ const SUPABASE = 'https://gkeiftvswysptiimqjui.supabase.co';
 const PUBLIC_KEY = 'sb_publishable_1FEQnDcmr0xg4NeLhZphfw__9P_iW7u';
 export const SITE = 'https://www.jiecheng-auto.com';
 export const FIELDS = 'id,brand,model,year,year_note,trim,engine,mileage,price,promotion_label,promotion_price,description,status,sort_order,created_at,updated_at,is_certified,is_hybrid,is_mild_hybrid,equipment,certificate_storage_path,certificate_mime_type,vehicle_images(storage_path,sort_order,alt_text)';
-export const CARD_FIELDS = 'id,brand,model,year,year_note,trim,mileage,price,promotion_label,promotion_price,status,sort_order,created_at,is_certified,is_hybrid,is_mild_hybrid,vehicle_images(storage_path,sort_order,alt_text)';
+export const CARD_FIELDS = 'id,brand,model,year,year_note,trim,mileage,price,promotion_label,promotion_price,status,sort_order,created_at,is_certified,is_hybrid,is_mild_hybrid,has_five_warranties,has_five_guarantees,vehicle_images(storage_path,sort_order,alt_text)';
 export const MAP_FIELDS = 'id,brand,model,year,updated_at';
 
 export async function getInventory(fields, id) {

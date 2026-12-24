@@ -41,10 +41,15 @@ export function renderDetail(v) {
   return template.replace(/__(TITLE|DESCRIPTION|CANONICAL|OG_IMAGE|SCHEMA|DETAIL)__/g, (_, key) => substitutions[key]);
 }
 
+function vehicleAssurancesHtml(v) {
+  const labels=(v.has_five_warranties?'<span class="assurance-label assurance-warranty">五大保固</span>':'')+(v.has_five_guarantees?'<span class="assurance-label assurance-guarantee">五大保證</span>':'');
+  return labels?'<div class="vehicle-assurances">'+labels+'</div>':'';
+}
+
 export function renderCard(v) {
   const first = pictures(v)[0];
   const photo = first ? `<img loading="lazy" src="${esc(photoUrl(first.storage_path))}" alt="${esc(first.alt_text||v.model)}">` : '<div class="noimg">尚未提供車輛照片</div>';
-  return `<article class="car"><div class="photo">${photo}<span class="tag">${v.status==='sold'?'賀成交':'潔承嚴選'}</span>${v.is_certified?'<span class="tag certified-tag">認證車</span>':''}${v.is_mild_hybrid?'<span class="hybrid-tag mild-hybrid-tag">輕油電</span>':v.is_hybrid?'<span class="hybrid-tag">油電車</span>':''}</div><div class="carbody"><h3><a class="car-link" href="${esc(vehiclePath(v))}">${esc([v.brand,v.model].filter(Boolean).join(' '))}</a></h3><div class="sub card-trim" title="${esc(v.trim||'洽詢')}"><span>車輛版本：</span>${esc(v.trim||'洽詢')}</div><div class="specs"><span><span>年份：</span>${esc(formatVehicleYear(v))}</span><span><span>里程：</span>${esc(mileage(v).replace(' 公里',' km'))}</span><span>${mapLink}</span></div><div class="price ${v.status==='sold'?'sold':''}">${v.status==='sold'?'賀成交':vehiclePriceHtml(v)}</div></div></article>`;
+  return `<article class="car"><div class="photo">${photo}<span class="tag">${v.status==='sold'?'賀成交':'潔承嚴選'}</span>${v.is_certified?'<span class="tag certified-tag">認證車</span>':''}${v.is_mild_hybrid?'<span class="hybrid-tag mild-hybrid-tag">輕油電</span>':v.is_hybrid?'<span class="hybrid-tag">油電車</span>':''}</div><div class="carbody"><h3><a class="car-link" href="${esc(vehiclePath(v))}">${esc([v.brand,v.model].filter(Boolean).join(' '))}</a></h3><div class="sub card-trim" title="${esc(v.trim||'洽詢')}"><span>車輛版本：</span>${esc(v.trim||'洽詢')}</div><div class="specs"><span><span>年份：</span>${esc(formatVehicleYear(v))}</span><span><span>里程：</span>${esc(mileage(v).replace(' 公里',' km'))}</span><span>${mapLink}</span></div>${vehicleAssurancesHtml(v)}<div class="price ${v.status==='sold'?'sold':''}">${v.status==='sold'?'賀成交':vehiclePriceHtml(v)}</div></div></article>`;
 }
 
 export function renderSitemap(vehicles) {
