@@ -156,7 +156,7 @@ async function adminStart(){
  if(!session){$("adminContent").innerHTML='<div class="eyebrow">ADMIN LOGIN</div><h2>管理員登入</h2><p class="sub">請使用已設定的管理員帳號登入。</p><form id="loginForm"><input class="field" id="email" type="email" placeholder="管理員 Email" required style="margin:8px 0"><input class="field" id="password" type="password" placeholder="密碼" required style="margin:8px 0"><button class="btn" style="width:100%;margin-top:8px">登入管理後台</button></form><div id="loginMsg" class="notice hidden"></div>'; $("loginForm").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error){$("loginMsg").textContent="登入失敗："+error.message;$("loginMsg").classList.remove("hidden")}else renderAdmin()};return}
  renderAdmin();
 }
-let adminTab = 'inventory', featuredDraft = [], featuredDirty = false, settingsLoaded = false, draggedFeatured = null;
+let adminTab = 'analytics', featuredDraft = [], featuredDirty = false, settingsLoaded = false, draggedFeatured = null;
 
 let salesPeople=[],editingSalesSlug=null,salesQrPreviewUrl=null;
 const salesUrl=slug=>'https://www.jiecheng-auto.com/?sales='+encodeURIComponent(slug);
@@ -229,13 +229,22 @@ function setupAdminWorkspace(){
  $("featuredSelected").addEventListener('drop',event=>{const row=event.target.closest('[data-featured-row]');if(!row||!draggedFeatured)return;event.preventDefault();const from=featuredDraft.indexOf(draggedFeatured),to=featuredDraft.indexOf(row.dataset.featuredRow);if(from>=0&&to>=0&&from!==to){featuredDraft.splice(from,1);featuredDraft.splice(to,0,draggedFeatured);changeFeaturedDraft()}draggedFeatured=null});
  $("featuredSelected").addEventListener('dragend',()=>{draggedFeatured=null});
  $("websiteSettingsForm").addEventListener('submit',saveWebsiteSettings);
- adminTab='inventory';featuredDraft=[];featuredDirty=false;settingsLoaded=false;navigateAdmin('inventory');
+ adminTab='analytics';featuredDraft=[];featuredDirty=false;settingsLoaded=false;navigateAdmin('analytics');
 }
 
-function navigateAdmin(tab){
+async function navigateAdmin(tab){
  adminTab=tab;
  document.querySelectorAll('[data-admin-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.adminTab===tab);b.setAttribute('aria-current',b.dataset.adminTab===tab?'page':'false')});
  $("adminFormPanel").hidden=tab!=='form';$("adminListPanel").hidden=!['inventory','sold'].includes(tab);$("adminFeaturedPanel").hidden=tab!=='featured';$("adminSettingsPanel").hidden=tab!=='settings';$("adminSalesPanel").hidden=tab!=='sales';$("adminAnalyticsPanel").hidden=tab!=='analytics';if(tab==='analytics')$("adminAnalyticsPanel").refreshReport?.();
+ if(['inventory','sold','featured','form'].includes(tab)&&!adminRowsReady){
+  $("adminRows").textContent='載入車輛中…';
+  $("featuredPending").textContent='載入車輛中…';
+  $("saveFeatured").disabled=true;
+  $("adminFormPanel").inert=true;
+  try{await ensureAdminRows()}finally{$("adminFormPanel").inert=false;$("saveFeatured").disabled=!adminRowsReady}
+  if(!adminRowsReady)$("featuredPending").textContent="無法讀取車輛，請重新選擇功能重試。";
+  if(adminTab!==tab||!adminRowsReady)return;
+ }
  if(tab==='inventory'||tab==='sold'){ $("adminListTitle").textContent=tab==='sold'?'成交紀錄':'庫存管理';renderAdminRows(); }
  if(tab==='featured')renderFeaturedAdmin();
  if(tab==='settings'&&!settingsLoaded)loadWebsiteSettings();if(tab==='sales')loadSalesPeople();
@@ -453,7 +462,7 @@ async function renderAdmin(){
  const {data:{session:mediaSession}}=await db.auth.getSession();
  if(!await syncMediaSession(mediaSession).catch(()=>false)){ document.getElementById("adminContent").textContent="無法驗證媒體管理權限，請重新登入。"; return; }
  editingId=null;
- adminVehicles=[];
+ adminVehicles=[];adminRowsReady=false;adminRowsLoading=null;
  $("adminContent").innerHTML='<div class="adminbar"><div><div class="eyebrow">VEHICLE MANAGEMENT</div><h2 style="margin:5px 0">車輛管理後台</h2></div><button class="btn light" id="logoutBtn">登出</button></div><div class="notice">新增或編輯車輛後，前台會自動同步更新。成交車會保留資料並顯示「賀成交」。</div><h3 id="formTitle">新增車輛</h3><form id="vehicleForm" class="adminform"><select class="field" id="fBrand" required><option value="">請選擇廠牌</option></select><select class="field" id="fModel" required disabled><option value="">請先選擇廠牌</option></select><select class="field" id="fYear" required><option value="">請選擇年份</option></select><select class="field" id="fTrim" required disabled><option value="">請先選擇年份</option></select><input class="field" id="fTrimOther" placeholder="輸入其他車型版本" style="display:none"><select class="field" id="fEngine" required disabled><option value="">CC 數</option></select><input class="field" id="fEngineOther" type="text" inputmode="numeric" placeholder="輸入 CC 數" style="display:none"><input class="field" id="fMileage" type="number" placeholder="里程（公里）"><div class="vehicle-price-fields"><input class="field" id="fPrice" type="number" placeholder="售價（元）"><input class="field" id="fPromotionLabel" maxlength="60" placeholder="優惠方式（例：年前優惠）" aria-label="優惠方式"><input class="field" id="fPromotionPrice" type="number" min="1" step="1" placeholder="優惠價格（元）" aria-label="優惠價格"></div><div class="vehicle-tags"><label class="certified-check"><input id="fCertified" type="checkbox">認證車</label><label class="certified-check"><input id="fHybrid" type="checkbox">油電車</label><label class="certified-check"><input id="fMildHybrid" type="checkbox">輕油電</label></div><input class="field year-note" id="fYearNote" maxlength="80" placeholder="年份備註（例：2023 年出廠、2024 年式）" aria-label="年份備註"><select class="field" id="fStatus"><option value="available">現正販售</option><option value="sold">已成交</option><option value="hidden">暫不公開</option></select><textarea class="field" id="fDescription" placeholder="車輛介紹、配備、保養紀錄等"></textarea><label style="grid-column:1/-1;font-size:13px;color:var(--muted)">車輛照片（可一次選取多張）<input class="field" id="fPhotos" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple style="margin-top:7px"></label><div style="grid-column:1/-1"><div class="preview-title">照片預覽與排序</div><div id="photoPreview" class="photo-preview-list">選取照片後會在這裡顯示預覽。</div><div class="preview-hint">拖曳照片或用左右鍵排序，第一張為封面。儲存或更新車輛後生效。超過 9 MB 的照片會在上傳前自動壓縮。</div></div><label style="grid-column:1/-1;font-size:13px;color:var(--muted)">認證書（可選多張圖片或 PDF，圖片自動壓縮，PDF 每份最多 10 MB）<input class="field" id="fCertificate" type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,application/pdf,.jpg,.jpeg,.png,.webp,.avif,.pdf" style="margin-top:7px"></label><div style="grid-column:1/-1"><div class="preview-title">認證書預覽</div><div id="certificatePreview" class="certificate-preview-box">尚未上傳認證書。</div></div><div style="grid-column:1/-1;display:flex;gap:9px"><button class="btn" id="saveBtn">儲存車輛</button><button type="button" class="btn light" id="cancelEdit">清除表單</button></div></form><div id="adminMsg" class="notice hidden"></div><div class="adminlist"><div class="adminlist-heading"><h3>車輛清單</h3><div class="inventory-totals" aria-live="polite"><span class="inventory-total stock" title="包含販售中與暫不公開車輛">在庫車輛 <strong id="adminStockCount">—</strong> 輛</span><span class="inventory-total sold-total">已成交 <strong id="adminSoldCount">—</strong> 輛</span></div></div><div class="adminlist-toolbar"><select class="field admin-brand-filter" id="adminBrandFilter" aria-label="依品牌篩選車輛"><option value="">所有品牌</option></select><select class="field admin-year-sort" id="adminYearSort" aria-label="依年份排序車輛"><option value="">預設排序</option><option value="asc">年份遞增（舊到新）</option><option value="desc">年份遞減（新到舊）</option></select></div><div id="adminRows">載入中…</div></div>';
  setupAdminWorkspace();
  $("logoutBtn").onclick=async()=>{await syncMediaSession(null).catch(console.error);await db.auth.signOut();adminStart()};
@@ -461,7 +470,6 @@ async function renderAdmin(){
  setupBrandModelFields();setupEquipmentEditor();selectedPhotos=[];renderPhotoPreview();$("fPhotos").addEventListener("change",handlePhotoSelection);
  selectedCertificates.forEach(c=>URL.revokeObjectURL(c.url));selectedCertificates=[];currentCertificates=[];existingPhotos=[];renderPhotoPreview();renderCertificatePreview();$("fCertificate").addEventListener("change",handleCertificateSelection);
  $("vehicleForm").onsubmit=saveVehicle;
- await refreshAdminRows();
 }
 function resetForm(){editingId=null;selectedPhotos.forEach(p=>URL.revokeObjectURL(p.url));selectedCertificates.forEach(c=>URL.revokeObjectURL(c.url));selectedPhotos=[];existingPhotos=[];selectedCertificates=[];currentCertificates=[];$("vehicleForm").reset();setupBrandModelFields();resetEquipmentEditor();renderPhotoPreview();renderCertificatePreview();$("formTitle").textContent="新增車輛";$("saveBtn").textContent="儲存車輛"}
 const STORAGE_IMAGE_TARGET_BYTES=9*1024*1024;
@@ -672,7 +680,11 @@ function removeCertificate(saved,index){
  });
 }
 function renderCertificatePreview(){const box=$("certificatePreview");if(!box)return;const items=[...currentCertificates.map((c,index)=>({...c,index,url:certificateUrl(c.path),saved:true})),...selectedCertificates.map((c,index)=>({...c,index,saved:false}))];if(!items.length){box.textContent="尚未上傳認證書。";return}box.innerHTML=items.map(c=>{const name=c.name||c.path?.split("/").pop()||"認證書",url=c.url||certificateUrl(c.path),isPdf=c.mime==="application/pdf"||/\.pdf(?:$|[?#])/i.test(name);return'<div class="certificate-preview-item"><button type="button" class="photo-remove" aria-label="移除認證書 '+esc(name)+'" title="移除認證書" onclick="removeCertificate('+c.saved+','+c.index+')">×</button><div><b>'+esc(c.saved?"已儲存："+name:"待上傳："+name)+'</b></div>'+(isPdf?'<iframe src="'+esc(url)+'" title="認證書 PDF 預覽"></iframe>':'<img src="'+esc(url)+'" alt="認證書預覽">')+'<div><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">開啟檔案</a></div></div>'}).join("")}
-let adminVehicles=[];
+let adminVehicles=[],adminRowsReady=false,adminRowsLoading=null;
+function ensureAdminRows(){
+ if(!adminRowsLoading)adminRowsLoading=refreshAdminRows().finally(()=>{adminRowsLoading=null});
+ return adminRowsLoading;
+}
 async function refreshAdminRows(){
  const [{data,error},{data:images,error:imageError}]=await Promise.all([
   db.from("vehicles").select("id,brand,model,year,year_note,trim,engine,price,promotion_label,promotion_price,is_certified,is_hybrid,is_mild_hybrid,status,homepage_featured,featured_order").order("created_at",{ascending:false}),
@@ -681,6 +693,7 @@ async function refreshAdminRows(){
  if(error){$("adminStockCount").textContent="—";$("adminSoldCount").textContent="—";$("adminRows").textContent="無法讀取清單";return}
  const firstImageByVehicle=new Map();
  if(!imageError)(images||[]).forEach(image=>{if(!firstImageByVehicle.has(image.vehicle_id))firstImageByVehicle.set(image.vehicle_id,image.storage_path)});
+ adminRowsReady=true;
  adminVehicles=(data||[]).map(v=>({...v,thumbnail:firstImageByVehicle.has(v.id)?imgUrl(firstImageByVehicle.get(v.id)):null}));
  $("adminStockCount").textContent=adminVehicles.filter(v=>v.status==="available"||v.status==="hidden").length;
  $("adminSoldCount").textContent=adminVehicles.filter(v=>v.status==="sold").length;
