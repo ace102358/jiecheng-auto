@@ -9,7 +9,7 @@ export async function getInventory(fields, id) {
   const results = [];
   const batch = 200;
   for (let offset = 0; ; offset += batch) {
-    const query = new URLSearchParams({ select: fields, status: 'in.(available,sold)', order: 'id.asc', limit: String(batch), offset: String(offset) });
+    const query = new URLSearchParams({ select: fields, status: 'in.(available,preparing,sold)', order: 'id.asc', limit: String(batch), offset: String(offset) });
     if (id) query.set('id', `eq.${id}`);
     const response = await fetch(`${SUPABASE}/rest/v1/vehicles?${query}`, { headers: { apikey: PUBLIC_KEY, Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
     if (!response.ok) throw new Error(`Inventory request failed: ${response.status}`);
@@ -31,7 +31,7 @@ export const pictures = v => [...(v.vehicle_images || [])].sort((a,b) => (a.sort
 export const money = v => v.price === null || v.price === undefined || v.price === '' ? '價格洽詢' : (Number(v.price)/10000).toFixed(1).replace(/\.0$/, '') + ' 萬';
 export const mileage = v => v.mileage === null || v.mileage === undefined ? '洽詢' : Number(v.mileage).toLocaleString('zh-TW') + ' 公里';
 export const engine = v => /^\d{3,5}$/.test(String(v.engine ?? '')) ? Number(v.engine).toLocaleString('zh-TW') + ' cc' : v.engine || '洽詢';
-export const statusLabel = v => v.status === 'sold' ? '賀成交' : '現正販售';
+export const statusLabel = v => v.status === 'sold' ? '賀成交' : v.status === 'preparing' ? '整備中' : '販售中';
 export const jsonScript = value => JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
 export function unavailable(status = 503) {
