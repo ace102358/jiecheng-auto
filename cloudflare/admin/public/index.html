@@ -936,7 +936,9 @@ async function loadVehicleDraft(id){
  selectedPhotos.forEach(p=>URL.revokeObjectURL(p.url));
  selectedCertificates.forEach(c=>URL.revokeObjectURL(c.url));
  editingId=id;const map={mileage:"fMileage",price:"fPrice",promotion_label:"fPromotionLabel",promotion_price:"fPromotionPrice",status:"fStatus",description:"fDescription",year_note:"fYearNote"};Object.keys(map).forEach(k=>$(map[k]).value=data[k]??"");
- setupBrandModelFields(data.brand||"",data.model||"",data.year||"",data.trim||"",data.engine||"");$("fCertified").checked=!!data.is_certified;$("fHybrid").checked=!!data.is_hybrid;$("fMildHybrid").checked=!!data.is_mild_hybrid;$("fFiveWarranties").checked=!!data.has_five_warranties;$("fFiveGuarantees").checked=!!data.has_five_guarantees;loadExistingEquipment(data);
+ const baseModel=(data.model||"").replace(/ +Wagon$/i,"");
+ const catalogModel=/(?:^|[^a-z])wagon(?:[^a-z]|$)|旅行車/i.test(data.trim||"")&&BRAND_MODELS[data.brand]?.models.includes(baseModel)?baseModel:data.model;
+ setupBrandModelFields(data.brand||"",catalogModel||"",data.year||"",data.trim||"",data.engine||"");$("fCertified").checked=!!data.is_certified;$("fHybrid").checked=!!data.is_hybrid;$("fMildHybrid").checked=!!data.is_mild_hybrid;$("fFiveWarranties").checked=!!data.has_five_warranties;$("fFiveGuarantees").checked=!!data.has_five_guarantees;loadExistingEquipment(data);
  existingPhotos=(images||[]).map(p=>({path:p.storage_path,storage_path:p.storage_path,sort_order:p.sort_order,name:p.storage_path.split("/").pop(),url:imgUrl(p.storage_path)}));selectedPhotos=[];
  currentCertificates=parseCertificates(data.certificate_storage_path,data.certificate_mime_type);selectedCertificates=[];renderPhotoPreview();renderCertificatePreview();
  $("formTitle").textContent="編輯車輛";$("saveBtn").textContent="更新車輛";navigateAdmin("form");const adminDialog=document.querySelector("#adminModal > .dialog");
