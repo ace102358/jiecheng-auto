@@ -739,7 +739,7 @@ async function searchInventory(){
  const request=inventoryRequest=new AbortController();
  box.textContent="搜尋中…";
  try{
-  let query=db.from("vehicles").select("id,brand,model,year,year_note,trim,price,status,is_certified,is_hybrid,is_mild_hybrid,has_five_warranties,has_five_guarantees,vehicle_images(storage_path,sort_order)").in("status",status?[status]:stockStatuses);
+  let query=db.from("vehicles").select("id,brand,model,year,year_note,trim,mileage,price,status,is_certified,is_hybrid,is_mild_hybrid,has_five_warranties,has_five_guarantees,vehicle_images(storage_path,sort_order)").in("status",status?[status]:stockStatuses);
   if(brand)query=query.eq("brand",brand);
   for(const word of words){
    const filters=["brand","model","trim","year_note"].map(field=>field+".ilike.*"+word+"*");
@@ -761,7 +761,7 @@ async function refreshAdminRows(){
   return;
  }
  const [{data,error},{data:images,error:imageError}]=await Promise.all([
-  db.from("vehicles").select("id,brand,model,year,year_note,trim,engine,price,promotion_label,promotion_price,is_certified,is_hybrid,is_mild_hybrid,has_five_warranties,has_five_guarantees,status,homepage_featured,featured_order").order("created_at",{ascending:false}),
+  db.from("vehicles").select("id,brand,model,year,year_note,trim,mileage,engine,price,promotion_label,promotion_price,is_certified,is_hybrid,is_mild_hybrid,has_five_warranties,has_five_guarantees,status,homepage_featured,featured_order").order("created_at",{ascending:false}),
   db.from("vehicle_images").select("vehicle_id,storage_path,sort_order").order("sort_order",{ascending:true})
  ]);
  if(error){$("adminStockCount").textContent="—";$("adminPreparingCount").textContent="—";$("adminSoldCount").textContent="—";$("adminRows").textContent="無法讀取清單";return}
@@ -788,7 +788,7 @@ function renderAdminRows(){
   if(validA!==validB)return validA?-1:1;
   return validA?(sort==="asc"?ay-by:by-ay):0;
  });
- $("adminRows").innerHTML=rows.map(v=>'<div class="adminrow"><div class="adminrow-info">'+(v.thumbnail?'<img class="adminrow-thumb" src="'+esc(v.thumbnail)+'" alt="'+esc(v.brand+" "+v.model)+'">':'<div class="adminrow-thumb adminrow-no-thumb">無照片</div>')+'<div class="adminrow-copy"><b>'+esc(v.brand+" "+v.model)+'</b><small>'+esc(v.year||"")+(v.year_note?'（'+esc(v.year_note)+'）':'')+' · '+(v.status==="available"?"販售中":v.status==="preparing"?"整備中":v.status==="sold"?"已成交":"未公開")+'</small><div class="adminrow-meta"><span>'+esc(v.trim||"版本未填寫")+'</span><span class="adminrow-price">'+esc(money(v.price))+'</span>'+(v.is_certified?'<span class="adminrow-certified">認證車</span>':'')+(v.is_hybrid?'<span class="adminrow-hybrid">油電車</span>':'')+(v.is_mild_hybrid?'<span class="adminrow-mild-hybrid">輕油電</span>':'')+(v.has_five_warranties?'<span class="adminrow-warranty">五大保固</span>':'')+(v.has_five_guarantees?'<span class="adminrow-guarantee">五大保證</span>':'')+'</div></div></div><div class="actions"><button onclick="editVehicle(\''+v.id+'\')">編輯</button><button onclick="toggleSold(\''+v.id+'\',\''+v.status+'\')">'+(v.status==="sold"?"改回販售":"標記成交")+'</button><button onclick="deleteVehicle(\''+v.id+'\')">刪除</button></div></div>').join("")||(adminTab==="inventory"?"沒有符合篩選條件的車輛。":selectedBrand?"此品牌目前沒有車輛。":"尚無車輛資料");
+ $("adminRows").innerHTML=rows.map(v=>'<div class="adminrow"><div class="adminrow-info">'+(v.thumbnail?'<img class="adminrow-thumb" src="'+esc(v.thumbnail)+'" alt="'+esc(v.brand+" "+v.model)+'">':'<div class="adminrow-thumb adminrow-no-thumb">無照片</div>')+'<div class="adminrow-copy"><b>'+esc(v.brand+" "+v.model)+'</b><small>'+esc(v.year||"")+(v.year_note?'（'+esc(v.year_note)+'）':'')+' · <span style="white-space:nowrap">'+(v.mileage==null||v.mileage===''?'里程未填寫':Number(v.mileage).toLocaleString('zh-TW')+' 公里')+'</span> · '+(v.status==="available"?"販售中":v.status==="preparing"?"整備中":v.status==="sold"?"已成交":"未公開")+'</small><div class="adminrow-meta"><span>'+esc(v.trim||"版本未填寫")+'</span><span class="adminrow-price">'+esc(money(v.price))+'</span>'+(v.is_certified?'<span class="adminrow-certified">認證車</span>':'')+(v.is_hybrid?'<span class="adminrow-hybrid">油電車</span>':'')+(v.is_mild_hybrid?'<span class="adminrow-mild-hybrid">輕油電</span>':'')+(v.has_five_warranties?'<span class="adminrow-warranty">五大保固</span>':'')+(v.has_five_guarantees?'<span class="adminrow-guarantee">五大保證</span>':'')+'</div></div></div><div class="actions"><button onclick="editVehicle(\''+v.id+'\')">編輯</button><button onclick="toggleSold(\''+v.id+'\',\''+v.status+'\')">'+(v.status==="sold"?"改回販售":"標記成交")+'</button><button onclick="deleteVehicle(\''+v.id+'\')">刪除</button></div></div>').join("")||(adminTab==="inventory"?"沒有符合篩選條件的車輛。":selectedBrand?"此品牌目前沒有車輛。":"尚無車輛資料");
 }
 // Keep the active draft and its attachments together throughout each async operation.
 let adminBusy=false;
